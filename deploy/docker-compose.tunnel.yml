@@ -10,6 +10,8 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
     image: log-lottery:local
     restart: unless-stopped
     env_file:

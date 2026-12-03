@@ -1,7 +1,9 @@
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm@10.26.1 && pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
+ARG NPM_REGISTRY=https://registry.npmjs.org
+RUN npm install -g pnpm@10.26.1 --registry=${NPM_REGISTRY} \
+    && pnpm install --frozen-lockfile --registry=${NPM_REGISTRY}
 COPY . .
 RUN pnpm build
 
