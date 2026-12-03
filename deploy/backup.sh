@@ -18,7 +18,7 @@ docker inspect "$CONTAINER" >/dev/null 2>&1 || { echo "容器 ${CONTAINER} 不�
 mkdir -p "$BACKUP_DIR"
 
 # VACUUM INTO 生成一致性快照，运行中的 WAL 库也能安全备份。
-docker exec -T "$CONTAINER" node --input-type=module -e "
+docker exec "$CONTAINER" node --input-type=module -e "
 import { DatabaseSync } from 'node:sqlite'
 const db = new DatabaseSync('/app/data/lottery.sqlite')
 db.exec(\"VACUUM INTO '${REMOTE}'\")
@@ -26,7 +26,7 @@ db.close()
 "
 
 docker cp "${CONTAINER}:${REMOTE}" "$HOST_FILE"
-docker exec -T "$CONTAINER" rm -f "$REMOTE"
+docker exec "$CONTAINER" rm -f "$REMOTE"
 
 find "$BACKUP_DIR" -name 'lottery-*.sqlite' -mtime +"${KEEP_DAYS}" -delete
 
