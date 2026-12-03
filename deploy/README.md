@@ -428,6 +428,23 @@ Caddy 的 `tls internal` 可以给 IP 发自签证书，但所有参与者都会
 - 界面配置、图片、音乐在浏览器 IndexedDB，按「协议+域名+端口」隔离，**换地址要重配**。
 - 所以：可以先用 IP 跑通全流程（导入人员、配奖项、试抽一轮），但正式使用的界面/素材最好放到最终地址上再做。
 
+## 低内存服务器（1~2G）：不要在服务器上构建
+
+`vue-tsc + vite build` 在 1G 内存的机器上会耗尽内存并拖垮 SSH。这类机器改为**本地构建 + 只传镜像**：
+
+```bash
+# 本地执行，一条命令完成：构建 -> 打包 -> 上传 -> 服务器 docker build -> 启动
+SERVER=root@服务器IP SSH_KEY=~/.ssh/你的私钥 ./deploy/build-runtime.sh
+```
+
+它用的是 `deploy/Dockerfile.runtime` 和 `deploy/docker-compose.ip-runtime.yml`：镜像里只有 `dist/` 和 `server/`，服务器上的 `docker build` 只是复制文件，几秒完成。
+
+注意：
+
+- 这台机器上不要再用 `docker compose --build` 或 `deploy/update.sh`（会再次 OOM）。
+- 代码更新后重新执行 `build-runtime.sh` 即可，数据卷不受影响。
+- 如果 swapping 已经卡死，在云控制台强制重启实例，再执行上面的命令。
+
 ## 附：不用 Docker 的裸机方式
 
 ```bash
