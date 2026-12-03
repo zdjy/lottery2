@@ -329,7 +329,7 @@ cp .env.example .env && nano .env   # 见下方配置
 3. 启动：
 
 ```bash
-docker compose -f docker-compose.unfiled.yml up -d --build
+docker compose -f docker-compose.unfiled.yml up -d --build   # 1~2G 内存的机器见「低内存服务器」一节
 ```
 
 `.env` 关键项：
@@ -373,6 +373,30 @@ docker compose -f docker-compose.tunnel.yml logs -f cloudflared
 8. 访问 `https://z-zid.ggff.net/log-lottery`（标准 443，无备案、无需开端口）。
 
 > 如果 Cloudflare 添加站点时提示不能添加子域名，说明这个免费域名不被接受，退回方案 A，或换自己注册的域名。
+
+### 方案 B+：用 Cloudflare API 自动签证书（推荐）
+
+```bash
+cd /opt/log-lottery/deploy
+cp .cloudflare.env.example .cloudflare.env && nano .cloudflare.env   # 填 CF_Token
+./get-cert.sh --cloudflare
+docker compose -f docker-compose.https-runtime.yml up -d
+```
+
+Cloudflare Token 权限：`Zone → DNS → Edit`，资源限定到这个域名；同时加 `Zone → Zone → Read`，或在 `.cloudflare.env` 填 `CF_Zone_ID`。
+
+`.env` 关键项：
+
+```bash
+LOTTERY_DOMAIN=z-zid.ggff.net
+LOTTERY_PUBLIC_ORIGIN=https://z-zid.ggff.net:8443
+LOTTERY_HTTPS_PORT=8443
+LOTTERY_ADMIN_PASSWORD=至少12位
+```
+
+证书 90 天，acme.sh 的 cron 会自动续期并 reload Caddy；`deploy/certs/` 挂给 Caddy 只读使用。
+
+`docker-compose.https-runtime.yml` 是低内存服务器专用：app 用现成镜像，Caddy 只做 TLS 和反代，不会在服务器上编译。
 
 ### 免费子域名的风险
 

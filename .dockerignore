@@ -6,6 +6,7 @@ src-tauri
 data
 deploy/.env
 deploy/.aliyun.env
+deploy/.cloudflare.env
 deploy/certs
 deploy/backups
 dist-file
