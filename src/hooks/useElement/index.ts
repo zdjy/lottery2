@@ -15,6 +15,31 @@ interface IUseElementStyle {
     type?: 'add' | 'change'
 
 }
+/**
+ * @description 根据卡片可用宽度计算编号字号，避免长编号溢出卡片
+ * @param uid 编号文本
+ * @param baseFontSize 未缩放时的字号
+ * @param cardWidth 卡片实际宽度（已包含缩放）
+ */
+function getCardIdFontSize(uid: string, baseFontSize: number, cardWidth: number) {
+    const text = uid || ''
+    // 左右各预留 20px 内边距（与 .card-id 的定位保持一致）
+    const usableWidth = cardWidth - 40
+    if (!text || usableWidth <= 0) {
+        return baseFontSize
+    }
+    // 估算文本宽度：中文等全角字符按 1em，其余按 0.55em
+    const charWidth = Array.from(text).reduce((total, char) => {
+        return total + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(char) ? 1 : 0.55)
+    }, 0)
+    if (!charWidth) {
+        return baseFontSize
+    }
+    // 最小保留原始字号的 50%，再小就交给 CSS 的省略号处理
+    const fitFontSize = usableWidth / charWidth
+    return Math.max(Math.min(baseFontSize, fitFontSize), baseFontSize * 0.5)
+}
+
 export function useElementStyle(props: IUseElementStyle) {
     const { element, person, index, patternList, patternColor, cardColor, cardSize, scale, textSize, mod, type } = props
     if (patternList.includes(index + 1) && mod === 'default') {
@@ -48,10 +73,10 @@ export function useElementStyle(props: IUseElementStyle) {
             target.style.boxShadow = `0 0 12px ${rgba(cardColor, 0.5)}`
         })
     }
-    element.children[0].style.fontSize = `${textSize * scale * 0.5}px`
     if (person.uid) {
         element.children[0].textContent = person.uid
     }
+    element.children[0].style.fontSize = `${getCardIdFontSize(element.children[0].textContent || '', textSize * scale * 0.5, cardSize.width * scale)}px`
 
     element.children[1].style.fontSize = `${textSize * scale}px`
     element.children[1].style.lineHeight = `${textSize * scale * 3}px`
@@ -61,12 +86,21 @@ export function useElementStyle(props: IUseElementStyle) {
     }
 
     element.children[2].style.fontSize = `${textSize * scale * 0.5}px`
-    // 设置部门和身份的默认值
-    element.children[2].innerHTML = ''
-    if (person.department || person.identity) {
-        element.children[2].innerHTML = `${person.department ? person.department : ''}<br/>${person.identity ? person.identity : ''}`
+    const detail = element.children[2]
+    detail.replaceChildren()
+    if (person.department || person.identity)
+        detail.append(person.department || '', document.createElement('br'), person.identity || '')
+    const avatar = element.children[3]
+    if (avatar) {
+        if (person.avatar) {
+            avatar.src = person.avatar
+            avatar.style.display = ''
+        }
+        else {
+            avatar.removeAttribute('src')
+            avatar.style.display = 'none'
+        }
     }
-    element.children[3].src = person.avatar
     return element
 }
 interface CardRule {

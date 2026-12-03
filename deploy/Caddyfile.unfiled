@@ -1,0 +1,16 @@
+# 未备案临时上线：证书由 get-cert.sh 通过阿里云 DNS API（DNS-01）申请，
+# 这里直接读取证书文件，Caddy 不再自己申请证书，也不需要 80/443。
+https://{$LOTTERY_DOMAIN} {
+	encode zstd gzip
+
+	tls /certs/fullchain.pem /certs/key.pem
+
+	reverse_proxy app:8090 {
+		header_up X-Real-IP {remote_host}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

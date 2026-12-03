@@ -5,6 +5,8 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "server": "node --env-file-if-exists=.env.server server/index.mjs",
+    "test:server": "node --test server/lottery.test.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "vue-tsc --noEmit && vite build",
     "build:pre": "vue-tsc --noEmit && vite build --mode prebuild",

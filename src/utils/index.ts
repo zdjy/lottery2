@@ -38,13 +38,19 @@ export function addOtherInfo(personList: any[]) {
     return personList
 }
 
-export function selectCard(cardIndexArr: number[], tableLength: number, personId: number): number {
-    const cardIndex = Math.floor(Math.random() * (tableLength - 1))
-    if (cardIndexArr.includes(cardIndex)) {
-        return selectCard(cardIndexArr, tableLength, personId)
+export function selectCard(cardIndexArr: number[], tableLength: number, _personId?: number): number {
+    // 收集所有还没被占用的卡片下标，避免在卡片数量很少时随机到已占用的下标导致死循环
+    const availableCardIndexArr: number[] = []
+    for (let i = 0; i < tableLength; i++) {
+        if (!cardIndexArr.includes(i)) {
+            availableCardIndexArr.push(i)
+        }
+    }
+    if (availableCardIndexArr.length <= 0) {
+        return 0
     }
 
-    return cardIndex
+    return availableCardIndexArr[Math.floor(Math.random() * availableCardIndexArr.length)]
 }
 
 export function themeChange(theme: string) {

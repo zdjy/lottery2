@@ -1,6 +1,7 @@
 <script setup lang='ts'>
 import type { IImage, IPrizeConfig } from '@/types/storeType'
 import { ref } from 'vue'
+import { serverMode } from '@/api/lottery'
 import { useI18n } from 'vue-i18n'
 
 defineProps<{
@@ -20,7 +21,7 @@ function showDialog() {
 }
 defineExpose({
     showDialog,
-    closed,
+    closeDialog: () => dialogRef.value?.close(),
 })
 </script>
 
@@ -119,7 +120,10 @@ defineExpose({
           <button class="btn btn-sm btn-ghost">
             {{ t('button.cancel') }}
           </button>
-          <button class="btn btn-sm btn-primary" @click="submitTemporaryPrize">
+          <button v-if="serverMode" type="button" class="btn btn-sm btn-primary" @click="submitTemporaryPrize">
+            {{ t('button.confirm') }}
+          </button>
+          <button v-else class="btn btn-sm btn-primary" @click="submitTemporaryPrize">
             {{ t('button.confirm') }}
           </button>
         </form>

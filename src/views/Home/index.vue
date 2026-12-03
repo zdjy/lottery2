@@ -9,10 +9,10 @@ import { useViewModel } from './useViewModel'
 import 'vue-toast-notification/dist/theme-sugar.css'
 
 const viewModel = useViewModel()
-const { setDefaultPersonList, tableData, currentStatus, enterLottery, stopLottery, containerRef, startLottery, continueLottery, quitLottery, isInitialDone, titleFont, titleFontSyncGlobal } = viewModel
+const { setDefaultPersonList, tableData, currentStatus, canSelectPrize, enterLottery, stopLottery, containerRef, startLottery, continueLottery, quitLottery, isInitialDone, titleFont, titleFontSyncGlobal } = viewModel
 const globalConfig = useStore().globalConfig
 
-const { getTopTitle: topTitle, getTextColor: textColor, getTextSize: textSize, getBackground: homeBackground, getBackgroundColor: backgroundColor } = storeToRefs(globalConfig)
+const { getTopTitle: topTitle, getTextColor: textColor, getTextSize: textSize, getBackground: homeBackground, getBackgroundColor: backgroundColor, getEnterLotteryButtonColor: buttonColor } = storeToRefs(globalConfig)
 </script>
 
 <template>
@@ -31,6 +31,7 @@ const { getTopTitle: topTitle, getTextColor: textColor, getTextSize: textSize, g
       :current-status="currentStatus"
       :table-data="tableData"
       :enter-lottery="enterLottery"
+      :button-color="buttonColor"
       :start-lottery="startLottery"
       :stop-lottery="stopLottery"
       :continue-lottery="continueLottery"
@@ -38,7 +39,7 @@ const { getTopTitle: topTitle, getTextColor: textColor, getTextSize: textSize, g
     />
   </div>
   <StarsBackground :home-background="homeBackground" :background-color="backgroundColor" />
-  <PrizeList class="absolute left-0 top-32" :current-status="currentStatus" />
+  <PrizeList class="absolute left-0 top-32" :can-select-prize="canSelectPrize" />
 </template>
 
 <style scoped lang="scss">

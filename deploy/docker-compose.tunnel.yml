@@ -1,0 +1,74 @@
+name: log-lottery
+
+# Cloudflare Tunnel 方式：服务器不开放任何公网端口、不需要证书、不需要备案。
+# 前提：域名 NS 已指向 Cloudflare 且状态为 Active，并在 Zero Trust 里创建了 Tunnel。
+# 用法：把 token 填到 deploy/.env 的 CLOUDFLARE_TUNNEL_TOKEN，
+#       然后 docker compose -f docker-compose.tunnel.yml up -d --build
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: log-lottery:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      LOTTERY_HOST: 0.0.0.0
+      LOTTERY_PORT: "8090"
+      LOTTERY_DB_PATH: /app/data/lottery.sqlite
+    volumes:
+      - lottery-data:/app/data
+    expose:
+      - "8090"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8090/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 内部 HTTP 层：把 Cloudflare 传来的真实客户端 IP 转成后端认识的 X-Real-IP
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on:
+      - caddy
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?请在 deploy/.env 中设置 CLOUDFLARE_TUNNEL_TOKEN}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lottery-data:
+  caddy-data:
+  caddy-config:

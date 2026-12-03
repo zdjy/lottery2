@@ -54,3 +54,16 @@ export async function readFileAsJsonData(file: File | Blob): Promise<any> {
 export function getBlobObjectUrl(blob: Blob): string {
     return URL.createObjectURL(blob)
 }
+
+/** 以 .json 文件下载数据（导出配置文件） */
+export function downloadJsonFile(data: unknown, fileName: string) {
+    const fileNameWithExt = fileName.endsWith('.json') ? fileName : `${fileName}.json`
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = fileNameWithExt
+    link.click()
+    // 下载已经开始，释放即可（放到下一轮事件循环避免个别浏览器取不到数据）
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+}

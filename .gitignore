@@ -11,6 +11,12 @@ pnpm-lock.yaml
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Runtime data
+/.env.server
+/data/
+/deploy/.env
+/deploy/.aliyun.env
+/deploy/certs/
+/deploy/backups/
 pids
 *.pid
 *.seed

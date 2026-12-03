@@ -15,14 +15,14 @@ const props = defineProps({
 const { t } = useI18n()
 const dataColumns = computed<any[]>(() => {
     // 不带有actions的列
-    const columns = props.tableColumns.filter((item: any) => !item.actions)
+    const columns = props.tableColumns.filter((item: any) => item && !item.actions)
 
     return columns
 })
 
 const actionsColumns = computed<any[]>(() => {
     // 带有actions的列
-    const columns = props.tableColumns.filter((item: any) => item.actions)
+    const columns = props.tableColumns.filter((item: any) => item?.actions)
 
     return columns
 })
@@ -48,7 +48,9 @@ const actionsColumns = computed<any[]>(() => {
         <tr v-for="item in data" :key="item.id" class="hover">
           <!-- <th>{{ item.id }}</th> -->
           <td v-for="(column, index) in dataColumns" :key="index">
-            <span v-if="column.formatValue" v-html="column.formatValue(item)" />
+            <img v-if="column.image && item[column.props]" :src="item[column.props]" alt="头像" class="size-[50px] object-cover">
+            <span v-else-if="column.image">-</span>
+            <span v-else-if="column.formatValue">{{ column.formatValue(item) }}</span>
             <span v-else>{{ item[column.props] }}</span>
           </td>
           <!-- action -->

@@ -2,6 +2,7 @@
 <script setup lang='ts'>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { serverMode } from '@/api/lottery'
 import DaiysuiTable from '@/components/DaiysuiTable/index.vue'
 import CustomDialog from '@/components/Dialog/index.vue'
 import CustomDrawer from '@/components/Drawer/index.vue'
@@ -15,6 +16,7 @@ const exportInputFileRef = ref()
 const addOnePersonDrawerRef = ref()
 const {
     resetData,
+    reloadPeople,
     deleteAll,
     handleFileChange,
     exportData,
@@ -56,6 +58,7 @@ const limitType = '.xlsx,.xls'
     <PageHeader :title="t('viewTitle.personManagement')">
       <template #buttons>
         <div class="flex gap-3">
+          <button v-if="serverMode" class="btn btn-outline btn-sm" @click="reloadPeople">刷新名单</button>
           <button class="btn btn-error btn-sm" @click="delAllDataDialogRef.showDialog()">
             {{ t('button.allDelete') }}
           </button>
@@ -70,7 +73,7 @@ const limitType = '.xlsx,.xls'
           </div>
           <div class="">
             <label for="explore">
-              <div class="tooltip tooltip-bottom" :data-tip="t('tooltip.uploadExcelTip')">
+              <div class="tooltip tooltip-bottom" :data-tip="serverMode ? '追加人员，重复报名自动跳过' : t('tooltip.uploadExcelTip')">
                 <input
                   id="explore" ref="exportInputFileRef" type="file" class="" style="display: none"
                   :accept="limitType" @change="handleFileChange"

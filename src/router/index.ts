@@ -1,6 +1,8 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { activeEvent, activeEventKey, lotteryApi, LotteryError, serverMode } from '@/api/lottery'
 import Layout from '@/layout/index.vue'
 import i18n from '@/locales/i18n'
+import { selectLotteryEvent } from '@/store/lottery'
 import Home from '@/views/Home/index.vue'
 
 export const configRoutes = {
@@ -106,7 +108,7 @@ export const configRoutes = {
             name: 'Server',
             component: () => import('@/views/Config/Server/index.vue'),
             meta: {
-                hidden: import.meta.env.VITE_ENABLE_WEBSOCKET !== 'true',
+                hidden: serverMode || import.meta.env.VITE_ENABLE_WEBSOCKET !== 'true',
                 title: i18n.global.t('sidebar.server'),
                 icon: 'server',
             },
@@ -153,12 +155,51 @@ const routes = [
             configRoutes,
         ],
     },
+    ...(serverMode ? [
+        { path: '/log-lottery/login', name: 'Login', component: () => import('@/views/Activity/Login.vue') },
+        { path: '/log-lottery/events', name: 'Events', component: () => import('@/views/Activity/index.vue') },
+    ] : []),
+    {
+        // 公开报名页无需登录或挂载桌面布局。
+        path: '/log-lottery/join',
+        name: 'JoinPerson',
+        meta: {
+            isMobile: true,
+        },
+        component: () => import('@/views/JoinPerson/index.vue'),
+    },
 ]
 const envMode = import.meta.env.MODE
 const router = createRouter({
     // 读取环境变量
-    history: (envMode === 'file' || import.meta.env.TAURI_PLATFORM) ? createWebHashHistory() : createWebHistory(),
+    history: (envMode === 'file' || import.meta.env.TAURI_PLATFORM || import.meta.env.TAURI_ENV_PLATFORM) ? createWebHashHistory() : createWebHistory(),
     routes,
 })
+
+if (serverMode) {
+    router.beforeEach(async (to) => {
+        if (to.name === 'JoinPerson' || to.name === 'Login' || to.name === 'Events' || !to.matched.length)
+            return true
+        try {
+            await lotteryApi('/session')
+        }
+        catch {
+            return { name: 'Login' }
+        }
+        if (to.name === 'Server' || to.name === 'Mobile')
+            return { name: 'Events' }
+        const id = activeEvent.value?.id || localStorage.getItem(activeEventKey)
+        if (!id)
+            return { name: 'Events' }
+        try {
+            await selectLotteryEvent(id)
+        }
+        catch (error) {
+            if (error instanceof LotteryError && error.status === 401)
+                return { name: 'Login' }
+            return { name: 'Events' }
+        }
+    })
+}
 
 export default router

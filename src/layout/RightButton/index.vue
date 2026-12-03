@@ -1,12 +1,14 @@
 <script setup lang='ts'>
 import { useFullscreen } from '@vueuse/core'
 import { useQRCode } from '@vueuse/integrations/useQRCode'
-import { Maximize, Minimize, TabletSmartphone } from 'lucide-vue-next'
+import { Maximize, Minimize, TabletSmartphone, UserPlus } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { activeEvent, joinLink, serverMode } from '@/api/lottery'
 import CustomDialog from '@/components/Dialog/index.vue'
+import openModal from '@/components/ErrorModal'
 import useStore from '@/store'
 import { getOriginUrl, getUniqueSignature } from '@/utils/auth'
 import { usePlayMusic } from './usePlayMusic'
@@ -22,10 +24,13 @@ const router = useRouter()
 const route = useRoute()
 
 const customDialogRef = ref()
+const joinPersonDialogRef = ref()
 const settingRef = ref()
 const fullScreenRef = ref()
 const mobileUrl = shallowRef<string>('')
+const joinUrl = shallowRef<string>('')
 const qrCodeImg = useQRCode(mobileUrl)
+const joinQrCodeImg = useQRCode(joinUrl)
 const visible = ref(true)
 
 function enterConfig() {
@@ -39,6 +44,30 @@ async function openMobileQrCode() {
     const userSignature = await getUniqueSignature()
     mobileUrl.value = `${originUrl}/log-lottery/mobile?userSignature=${userSignature}`
     customDialogRef.value.showDialog()
+}
+
+async function openJoinPersonQrCode() {
+    if (serverMode) {
+        if (!activeEvent.value?.joinOpen) {
+            openModal({ title: '报名已关闭', desc: '请在活动管理中开放报名。' })
+            return
+        }
+        joinUrl.value = joinLink(activeEvent.value)
+        joinPersonDialogRef.value.showDialog()
+        return
+    }
+    // 先检查是否已连接服务器
+    if (!serverStatus.value) {
+        openModal({
+            title: '提示',
+            desc: '请先到【全局配置 - 服务器】页面连接 WebSocket 服务器，再使用扫码报名功能',
+        })
+        return
+    }
+    const originUrl = getOriginUrl()
+    const userSignature = await getUniqueSignature()
+    joinUrl.value = `${originUrl}/log-lottery/join?userSignature=${userSignature}`
+    joinPersonDialogRef.value.showDialog()
 }
 function handleSubmit() {
 
@@ -75,6 +104,22 @@ onMounted(() => {
       <template #content>
         <div class="flex w-full justify-center h-90">
           <img :src="qrCodeImg" alt="qr code">
+        </div>
+      </template>
+    </CustomDialog>
+    <CustomDialog
+      ref="joinPersonDialogRef"
+      title=""
+      :submit-func="handleSubmit"
+      footer="center"
+      dialog-class="h-120 p-6"
+    >
+      <template #content>
+        <div class="flex flex-col w-full items-center justify-center h-90 gap-3">
+          <img :src="joinQrCodeImg" alt="qr code">
+          <p class="text-sm text-base-content/70">
+            扫码填写信息即可加入抽奖名单
+          </p>
         </div>
       </template>
     </CustomDialog>
@@ -116,9 +161,14 @@ onMounted(() => {
         <svg-icon :name="currentMusic.paused ? 'play' : 'pause'" />
       </div>
     </div>
-    <div v-if="serverStatus" class="tooltip tooltip-left" data-tip="访问手机端">
+    <div v-if="!serverMode && serverStatus" class="tooltip tooltip-left" data-tip="访问手机端">
       <div class="flex items-center justify-center w-10 h-10 p-0 m-0 cursor-pointer setting-container bg-slate-500/50 rounded-l-xl hover:bg-slate-500/80 hover:text-blue-400/90" @click="openMobileQrCode">
         <TabletSmartphone />
+      </div>
+    </div>
+    <div class="tooltip tooltip-left" data-tip="扫码报名加入名单">
+      <div class="flex items-center justify-center w-10 h-10 p-0 m-0 cursor-pointer setting-container bg-slate-500/50 rounded-l-xl hover:bg-slate-500/80 hover:text-blue-400/90" @click="openJoinPersonQrCode">
+        <UserPlus />
       </div>
     </div>
   </div>

@@ -1,6 +1,7 @@
 /// <reference types="vitest" />
 
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import legacy from '@vitejs/plugin-legacy'
@@ -18,6 +19,20 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 const require = createRequire(import.meta.url)
 const process = require('node:process')
+
+function getLanHost() {
+    for (const [name, addresses] of Object.entries(os.networkInterfaces())) {
+        if (/^(?:vEthernet|VirtualBox|VMware|WSL|Docker|veth|br-|virbr|tun|tap|utun|tailscale)|VPN/i.test(name))
+            continue
+
+        for (const { address, family, internal } of addresses ?? []) {
+            // 只自动选择私有局域网地址，避免选中代理的 198.18.x.x 等不可用地址。
+            if (family === 'IPv4' && !internal && /^(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/.test(address))
+                return address
+        }
+    }
+    return 'localhost'
+}
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, __dirname)
@@ -100,16 +115,18 @@ export default defineConfig(({ mode }) => {
             },
             proxy: {
                 '/api': {
-                    target: 'http://127.0.0.1:8080',
-                    // 是否跨域
-                    changeOrigin: true,
-                    // 路径重写
-                    rewrite: path => path.replace(/^\/api/, '/api'),
+                    target: env.VITE_LOTTERY_OFFLINE === 'true' ? 'http://127.0.0.1:8080' : (env.VITE_LOTTERY_DEV_API || 'http://127.0.0.1:8090'),
                 },
             },
         },
+        preview: {
+            host: '0.0.0.0',
+        },
         // 添加有关当前构建目标的额外前缀，使这些 CLI 设置的 Tauri 环境变量可以在客户端代码中访问
-        envPrefix: ['VITE_', 'TAURI_ENV_*'],
+        envPrefix: ['VITE_', 'TAURI_ENV_'],
+        define: {
+            __LAN_HOST__: JSON.stringify(env.VITE_QR_HOST?.trim() || getLanHost()),
+        },
         resolve: {
             alias: {
                 '@': path.resolve(__dirname, './src'),
@@ -156,7 +173,7 @@ export default defineConfig(({ mode }) => {
         test: {
             globals: true, // --> 0.8.1+  请修改成globals
             environment: 'jsdom',
-            // include: ['**/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+            include: ['__test__/**/*.test.ts'],
             // passWithNoTests: true,
             testTimeout: 10000,
             transformMode: {

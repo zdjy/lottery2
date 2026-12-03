@@ -1,3 +1,5 @@
+export const defaultEnterLotteryButtonColor = '#e2b866'
+
 export const daisyuiThemes = [
     'valentine',
     'halloween',

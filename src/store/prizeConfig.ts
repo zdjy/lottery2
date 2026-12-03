@@ -1,13 +1,18 @@
 import type { IPrizeConfig } from '@/types/storeType'
 import { defineStore } from 'pinia'
-import { defaultCurrentPrize, defaultPrizeList } from './data'
+import { serverMode } from '@/api/lottery'
+import { defaultPrizeList, defaultTemporaryPrize } from './data'
+
+export function isSelectablePrize(prize: IPrizeConfig) {
+    return Boolean(prize.id) && prize.isShow && !prize.isUsed && prize.isUsedCount < prize.count
+}
 
 export const usePrizeConfig = defineStore('prize', {
     state() {
         return {
             prizeConfig: {
-                prizeList: defaultPrizeList,
-                currentPrize: defaultCurrentPrize,
+                prizeList: serverMode ? [] : defaultPrizeList,
+                currentPrize: { ...defaultTemporaryPrize },
                 temporaryPrize: {
                     id: '',
                     name: '',
@@ -70,42 +75,27 @@ export const usePrizeConfig = defineStore('prize', {
         deletePrizeConfig(prizeConfigItemId: number | string) {
             this.prizeConfig.prizeList = this.prizeConfig.prizeList.filter(item => item.id !== prizeConfigItemId)
         },
-        // 更新奖项数据
+        // 抽完后清除当前选择，由主持人选择下一项
         updatePrizeConfig(prizeConfigItem: IPrizeConfig) {
-            const prizeListLength = this.prizeConfig.prizeList.length
-            if (prizeConfigItem.isUsed && prizeListLength) {
-                for (let i = 0; i < prizeListLength; i++) {
-                    if (!this.prizeConfig.prizeList[i].isUsed) {
-                        this.setCurrentPrize(this.prizeConfig.prizeList[i])
-                        break
-                    }
-                }
+            if (prizeConfigItem.isUsed && this.getCurrentPrize.id === prizeConfigItem.id) {
+                this.setCurrentPrize()
+                this.resetTemporaryPrize()
             }
-            else {
-                return
-            }
-            this.resetTemporaryPrize()
         },
         // 删除全部奖项
         deleteAllPrizeConfig() {
             this.prizeConfig.prizeList = [] as IPrizeConfig[]
         },
         // 设置当前奖项
-        setCurrentPrize(prizeConfigItem: IPrizeConfig) {
+        setCurrentPrize(prizeConfigItem = { ...defaultTemporaryPrize }) {
             this.prizeConfig.currentPrize = prizeConfigItem
         },
         // 设置临时奖项
         setTemporaryPrize(prizeItem: IPrizeConfig) {
-            if (prizeItem.isShow === false) {
-                for (let i = 0; i < this.prizeConfig.prizeList.length; i++) {
-                    if (this.prizeConfig.prizeList[i].isUsed === false) {
-                        this.setCurrentPrize(this.prizeConfig.prizeList[i])
-
-                        break
-                    }
-                }
+            if (!prizeItem.isShow) {
+                if (this.getCurrentPrize.id === prizeItem.id)
+                    this.setCurrentPrize()
                 this.resetTemporaryPrize()
-
                 return
             }
 
@@ -139,7 +129,7 @@ export const usePrizeConfig = defineStore('prize', {
         resetDefault() {
             this.prizeConfig = {
                 prizeList: defaultPrizeList,
-                currentPrize: defaultCurrentPrize,
+                currentPrize: { ...defaultTemporaryPrize },
                 temporaryPrize: {
                     id: '',
                     name: '',
@@ -164,14 +154,15 @@ export const usePrizeConfig = defineStore('prize', {
             }
         },
     },
-    persist: {
-        enabled: true,
-        strategies: [
-            {
-                // 如果要存储在localStorage中
-                storage: localStorage,
-                key: 'prizeConfig',
-            },
-        ],
-    },
+    persist: serverMode
+        ? undefined
+        : {
+            enabled: true,
+            strategies: [
+                {
+                    storage: localStorage,
+                    key: 'prizeConfig',
+                },
+            ],
+        },
 })

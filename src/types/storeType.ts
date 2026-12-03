@@ -6,6 +6,8 @@ export interface IPersonConfig {
     department: string
     identity: string
     avatar: string
+    /** 扫码报名编号，后台手动导入的人员为空 */
+    joinCode?: string
     isWin: boolean
     x: number
     y: number

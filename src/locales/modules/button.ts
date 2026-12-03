@@ -30,6 +30,9 @@ export const buttonEn = {
     prizeTemplateFileName: 'Prize Template.xlsx',
     prizeTemplateExample: 'First Prize',
     prizeExportFileName: 'Prize Config',
+    exportSetting: 'Export Settings File',
+    importSetting: 'Choose Config File',
+    interfaceConfigFileName: 'interface-config',
 }
 
 export const buttonZhCn = {
@@ -64,6 +67,9 @@ export const buttonZhCn = {
     prizeTemplateFileName: '奖项配置模板.xlsx',
     prizeTemplateExample: '一等奖',
     prizeExportFileName: '奖项配置',
+    exportSetting: '导出设置文件',
+    importSetting: '选择配置文件',
+    interfaceConfigFileName: '界面设置配置',
 }
 
 // 导出一个值

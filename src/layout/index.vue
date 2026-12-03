@@ -2,6 +2,7 @@
 import { useScroll } from '@vueuse/core'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { activeEvent, serverMode } from '@/api/lottery'
 import CustomModal from '@/components/Dialog/index.vue'
 import { Loading } from '@/components/Loading'
 import ToTop from '@/components/ToTop/index.vue'
@@ -24,6 +25,9 @@ function scrollToTop() {
 
 <template>
   <div class="w-screen">
+    <RouterLink v-if="serverMode" :to="{ name: 'Events' }" class="btn btn-sm fixed top-3 right-4 z-40 max-w-[50vw]">
+      <span class="truncate">{{ activeEvent?.name || '活动管理' }}</span>
+    </RouterLink>
     <Loading />
     <ToTop v-if="y > 400" @click="scrollToTop" />
     <main ref="mainContainer" class="box-content w-screen h-screen overflow-x-hidden overflow-y-auto main-container">

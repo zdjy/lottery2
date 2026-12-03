@@ -1,0 +1,66 @@
+name: log-lottery
+
+# 未备案临时上线用的编排文件：HTTPS 走非标端口（默认 8443），
+# 不需要 80/443，也不需要 ICP 备案。证书用阿里云 DNS API 申请（见 get-cert.sh）。
+# 用法：docker compose -f docker-compose.unfiled.yml up -d --build
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: log-lottery:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      LOTTERY_HOST: 0.0.0.0
+      LOTTERY_PORT: "8090"
+      LOTTERY_DB_PATH: /app/data/lottery.sqlite
+    volumes:
+      - lottery-data:/app/data
+    expose:
+      - "8090"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8090/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    # 容器内仍是 443，宿主机映射到 8443；换端口只改 .env 的 LOTTERY_HTTPS_PORT
+    ports:
+      - "${LOTTERY_HTTPS_PORT:-8443}:443"
+    environment:
+      LOTTERY_DOMAIN: ${LOTTERY_DOMAIN:?请在 deploy/.env 中设置 LOTTERY_DOMAIN}
+    volumes:
+      - ./Caddyfile.unfiled:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lottery-data:
+  caddy-data:
+  caddy-config:

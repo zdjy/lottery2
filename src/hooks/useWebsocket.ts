@@ -1,18 +1,22 @@
 import type { IMsgType } from '@/types/msgType'
 import type { WsMsgData } from '@/types/storeType'
 import { v4 as uuidv4 } from 'uuid'
-import { onMounted, ref } from 'vue'
-import { useTimerWorker } from './useTimerWorker'
+import { ref } from 'vue'
+import TimerWorker from './useTimerWorker/timerworker.worker?worker'
+
+// 模块级单例状态：所有调用 useWebsocket() 的地方共享同一个 Service Worker 注册、
+// 同一个消息监听器和同一份连接状态，避免多个组件各自注册导致互相收不到消息。
+const status = ref<{ status: WebSocket['readyState'], connected: boolean }>()
+const data = ref<WsMsgData>()
+const registration = ref<ServiceWorkerRegistration | null>(null)
+let initialized = false
+let timerWorker: Worker | null = null
 
 export function useWebsocket() {
-    const { init: initWorker, close: closeWorker } = useTimerWorker(30 * 1000)
-    const status = ref<{ status: WebSocket['readyState'], connected: boolean }>()
-    const data = ref<WsMsgData>()
-    const registration = ref<ServiceWorkerRegistration | null>(null)
     async function registerSW() {
         if ('serviceWorker' in navigator) {
             try {
-                registration.value = await navigator.serviceWorker.register('/log-lottery/sw.js')
+                registration.value = await navigator.serviceWorker.register('/sw.js')
                 console.log('Service Worker 注册成功:', registration)
                 listenSWMessage()
             }
@@ -26,7 +30,7 @@ export function useWebsocket() {
     }
 
     function open(url: string) {
-        navigator.serviceWorker.ready.then((registration) => {
+        navigator.serviceWorker?.ready.then((registration) => {
             registration.active?.postMessage({
                 type: 'CONNECT_WS',
                 payload: { url },
@@ -35,15 +39,16 @@ export function useWebsocket() {
     }
 
     function close() {
-        closeWorker()
-        navigator.serviceWorker.ready.then((registration) => {
+        timerWorker?.terminate()
+        timerWorker = null
+        navigator.serviceWorker?.ready.then((registration) => {
             registration.active?.postMessage({
                 type: 'DISCONNECT_WS',
             })
         })
     }
     function send(message: string) {
-        navigator.serviceWorker.ready.then((registration) => {
+        navigator.serviceWorker?.ready.then((registration) => {
             registration.active?.postMessage({
                 type: 'SEND_WS_MESSAGE',
                 payload: { message, id: uuidv4() },
@@ -51,7 +56,7 @@ export function useWebsocket() {
         })
     }
     function getStatus() {
-        navigator.serviceWorker.ready.then((registration) => {
+        navigator.serviceWorker?.ready.then((registration) => {
             registration.active?.postMessage({
                 type: 'GET_WS_STATUS',
             })
@@ -80,30 +85,36 @@ export function useWebsocket() {
                         status: WebSocket.CLOSED,
                         connected: false,
                     }
-                    closeWorker()
+                    timerWorker?.terminate()
+                    timerWorker = null
                     break
                 case 'WS_CLOSE':
                     status.value = {
                         status: WebSocket.CLOSED,
                         connected: false,
                     }
-                    closeWorker()
+                    timerWorker?.terminate()
+                    timerWorker = null
                     break
                 case 'WS_OPEN':
                     status.value = {
                         status: WebSocket.OPEN,
                         connected: true,
                     }
-                    initWorker(getStatus)
+                    timerWorker?.terminate()
+                    timerWorker = new TimerWorker()
+                    timerWorker.postMessage({ interval: 30 * 1000 })
+                    timerWorker.addEventListener('message', getStatus)
                     break
             }
         })
     }
 
-    onMounted(() => {
+    if (!initialized && navigator.serviceWorker) {
+        initialized = true
         registerSW()
         getStatus()
-    })
+    }
     return {
         open,
         close,

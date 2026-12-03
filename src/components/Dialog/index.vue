@@ -58,7 +58,7 @@ const { title, desc, cancelText, submitText, submitFunc, cancelFunc = defaultCan
         <slot name="content" />
       </div>
       <div class="modal-action" :class="{ 'flex justify-center': footer === 'center' }">
-        <form method="dialog" class="flex gap-3">
+        <form method="dialog" class="flex gap-3" @submit="visible = false">
           <!-- if there is a button in form, it will close the modal -->
           <button class="btn btn-ghost" @click="cancelFunc">
             {{ cancelText }}

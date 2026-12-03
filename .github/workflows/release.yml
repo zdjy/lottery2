@@ -32,7 +32,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - name: Build for production
+      - name: Build for static hosting
+        env:
+          VITE_LOTTERY_OFFLINE: 'true'
         run: pnpm build
 
       - name: Prepare directories

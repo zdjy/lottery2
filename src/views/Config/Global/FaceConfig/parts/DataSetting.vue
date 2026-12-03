@@ -1,12 +1,13 @@
 <script setup lang='ts'>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { serverMode } from '@/api/lottery'
 import UploadJsonModal from '../components/UploadDialog.vue'
 
 interface Props {
     resetData: () => void
-    exportAllConfigData: () => void
-    importAllConfigData: (data: any) => void
+    exportInterfaceConfig: () => void
+    importInterfaceConfig: (data: unknown) => boolean
 }
 
 defineProps<Props>()
@@ -27,7 +28,7 @@ const uploadVisible = ref(false)
           {{ t('dialog.titleTip') }}
         </h3>
         <p class="py-4">
-          {{ t('dialog.dialogResetAllData') }}
+          {{ serverMode ? '重置本机界面和素材配置？活动名单、奖项及中奖记录保存在服务端。' : t('dialog.dialogResetAllData') }}
         </p>
         <div class="modal-action">
           <form method="dialog" class="flex gap-3">
@@ -42,26 +43,28 @@ const uploadVisible = ref(false)
         </div>
       </div>
     </dialog>
-    <UploadJsonModal v-model:visible="uploadVisible" :import-all-config-data="importAllConfigData" />
+    <UploadJsonModal v-model:visible="uploadVisible" :import-interface-config="importInterfaceConfig" />
     <label class="flex flex-row items-center form-control">
       <div class="">
         <div class="label flex flex-col justify-start items-start">
-          <span class="label-text text-left">{{ t('table.resetAllData') }}</span>
+          <span class="label-text text-left">{{ serverMode ? '本机数据' : t('table.resetAllData') }}</span>
           <div class="help">
             <button class="btn btn-sm btn-primary" @click="resetDataDialogRef.showModal()">
-              {{ t('button.resetAllData') }}
+              {{ serverMode ? '重置本机配置' : t('button.resetAllData') }}
             </button>
           </div>
         </div>
       </div>
     </label>
-    <!-- <label class="flex flex-row items-center form-control">
+    <!-- 配置文件导入/导出 -->
+    <label class="flex flex-row items-center form-control">
       <div class="">
         <div class="label flex flex-col justify-start items-start">
-          <span class="label-text text-left">导出数据</span>
+          <span class="label-text text-left">{{ t('table.exportInterfaceConfig') }}</span>
+          <span class="text-xs text-left text-base-content/50">{{ t('tooltip.exportInterfaceConfig') }}</span>
           <div class="help">
-            <button class="btn btn-sm btn-primary" @click="exportAllConfigData">
-              导出全部数据
+            <button class="btn btn-sm btn-primary" @click="exportInterfaceConfig">
+              {{ t('button.exportSetting') }}
             </button>
           </div>
         </div>
@@ -70,15 +73,16 @@ const uploadVisible = ref(false)
     <label class="flex flex-row items-center form-control">
       <div class="">
         <div class="label flex flex-col justify-start items-start">
-          <span class="label-text text-left">导入数据</span>
+          <span class="label-text text-left">{{ t('table.importInterfaceConfig') }}</span>
+          <span class="text-xs text-left text-base-content/50">{{ t('tooltip.importInterfaceConfig') }}</span>
           <div class="help">
             <button class="btn btn-sm btn-primary" @click="uploadVisible = true">
-              导入设置
+              {{ t('button.importSetting') }}
             </button>
           </div>
         </div>
       </div>
-    </label> -->
+    </label>
   </fieldset>
 </template>
 

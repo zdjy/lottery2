@@ -1,0 +1,15 @@
+# 域名来自 deploy/.env 的 LOTTERY_DOMAIN（由 docker-compose 注入）。
+# Caddy 会自动申请并续期 Let's Encrypt 证书，并把 80 端口重定向到 443。
+{$LOTTERY_DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy app:8090 {
+		# 让后端拿到真实客户端 IP（配合 LOTTERY_TRUST_PROXY=true 做报名限流）
+		header_up X-Real-IP {remote_host}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

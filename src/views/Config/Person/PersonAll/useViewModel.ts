@@ -2,13 +2,15 @@ import type { Ref } from 'vue'
 import type { IPersonConfig } from '@/types/storeType'
 import { storeToRefs } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
-import { inject, ref, toRaw } from 'vue'
+import { inject, onUnmounted, ref, toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'vue-toast-notification'
 import * as XLSX from 'xlsx'
+import { errorMessage, serverMode } from '@/api/lottery'
 import { loadingKey } from '@/components/Loading'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
+import { addEventPeople, mutateEvent, refreshEvent } from '@/store/lottery'
 import { addOtherInfo } from '@/utils'
 import { readFileBinary, readLocalFileAsArraybuffer } from '@/utils/file'
 import { tableColumns } from './columns'
@@ -21,6 +23,11 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     const baseUrl = import.meta.env.BASE_URL.replace('./', '/')
     const toast = useToast()
     const worker: Worker | null = new ImportExcelWorker()
+    let disposed = false
+    onUnmounted(() => {
+        disposed = true
+        worker.terminate()
+    })
     const loading = inject(loadingKey)
     const personConfig = useStore().personConfig
     const { getAllPersonList: allPersonList, getAlreadyPersonList: alreadyPersonList } = storeToRefs(personConfig)
@@ -53,16 +60,31 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     /// 开始导入
     async function startWorker(data: string) {
         loading?.show()
-        getExcelTemplateContent()
-        sendWorkerMessage({ type: 'start', data, templateData: await getExcelTemplateContent() })
+        const templateData = await getExcelTemplateContent()
+        if (!disposed)
+            sendWorkerMessage({ type: 'start', data, templateData })
     }
     /**
      * 获取用户数据
      */
     async function handleFileChange(e: Event) {
         if (worker) {
-            worker.onmessage = (e) => {
+            worker.onmessage = async (e) => {
                 if (e.data.type === 'done') {
+                    if (serverMode) {
+                        try {
+                            const added = await addEventPeople(e.data.data)
+                            toast.success(`新增 ${added} 人，重复人员已跳过`)
+                        }
+                        catch (error) {
+                            toast.error(errorMessage(error))
+                        }
+                        finally {
+                            loading?.hide()
+                            clearFileInput()
+                        }
+                        return
+                    }
                     personConfig.resetPerson()
                     personConfig.addNotPersonList(e.data.data)
                     // 提示导入成功
@@ -81,6 +103,8 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
                             type: 'error',
                             position: 'top-right',
                         })
+                        loading?.hide()
+                        clearFileInput()
                         return
                     }
                     toast.open({
@@ -132,6 +156,7 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
             delete data[i].createTime
             delete data[i].updateTime
             delete data[i].prizeId
+            delete data[i].joinCode
             // 修改字段名称
             if (data[i].isWin) {
                 data[i].isWin = i18n.global.t('data.yes')
@@ -168,30 +193,59 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
         }
     }
 
+    async function execute(action: () => Promise<unknown>) {
+        try {
+            await action()
+            return true
+        }
+        catch (error) {
+            toast.error(errorMessage(error))
+            return false
+        }
+    }
+
+    function reloadPeople() {
+        return execute(refreshEvent)
+    }
+
     function resetData() {
+        if (serverMode)
+            return execute(() => mutateEvent('/winners', 'DELETE'))
         personConfig.resetAlreadyPerson()
     }
 
     function deleteAll() {
+        if (serverMode)
+            return execute(() => mutateEvent('/people', 'DELETE'))
         personConfig.deleteAllPerson()
     }
 
     function delPersonItem(row: IPersonConfig) {
+        if (serverMode)
+            return execute(() => mutateEvent(`/people/${row.id}`, 'DELETE'))
         personConfig.deletePerson(row)
     }
-    function addOnePerson(addOnePersonDrawerRef: any, event: any) {
+    async function addOnePerson(addOnePersonDrawerRef: any, event: any) {
         event.preventDefault()
-        // 表单中的验证信息清除
-
         const personData = addOtherInfo([toRaw(singlePersonData.value)])
-        personData[0].id = uuidv4()
-        personConfig.addOnePerson(personData)
-        // singlePersonData.value = {} as IBasePersonConfig
+        if (serverMode) {
+            const ok = await execute(async () => {
+                if (!(await addEventPeople(personData)))
+                    toast.info('该人员已在名单中')
+            })
+            if (!ok)
+                return
+        }
+        else {
+            personData[0].id = uuidv4()
+            personConfig.addOnePerson(personData)
+        }
         addOnePersonDrawerRef.closeDrawer()
-        singlePersonData.value = {} as IBasePersonConfig
+        singlePersonData.value = { uid: '', name: '', department: '', avatar: '', identity: '' }
     }
     return {
         resetData,
+        reloadPeople,
         deleteAll,
         handleFileChange,
         exportData,

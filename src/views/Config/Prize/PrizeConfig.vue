@@ -3,13 +3,14 @@ import { Grip } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { useI18n } from 'vue-i18n'
+import { serverMode } from '@/api/lottery'
 import { HoverTip } from '@/components/index'
 import CustomDialog from '@/components/Dialog/index.vue'
 import EditSeparateDialog from '@/components/NumberSeparate/EditSeparateDialog.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import { usePrizeConfig } from './usePrizeConfig'
 
-const { addPrize, resetDefault, delAll, confirmDelItem, handleDelItem, prizeList, currentPrize, selectedPrize, submitData, changePrizePerson, changePrizeStatus, selectPrize, localImageList, exportExcel, importExcel, downloadTemplate } = usePrizeConfig()
+const { saving, syncPrizes, addPrize, resetDefault, delAll, confirmDelItem, handleDelItem, prizeList, currentPrize, selectedPrize, submitData, changePrizePerson, changePrizeStatus, selectPrize, localImageList, exportExcel, importExcel, downloadTemplate } = usePrizeConfig()
 const { t } = useI18n()
 
 const delAllDialogRef = ref()
@@ -40,6 +41,8 @@ const resetDefaultDialogRef = ref()
     <PageHeader :title="t('viewTitle.prizeManagement')">
       <template #buttons>
         <div class="flex w-full gap-3">
+          <button v-if="serverMode" class="btn btn-primary btn-sm" :disabled="saving" @click="syncPrizes(true)">保存奖项</button>
+          <button v-if="serverMode" class="btn btn-outline btn-sm" :disabled="saving" @click="syncPrizes(false)">重新载入</button>
           <button class="btn btn-info btn-sm" @click="addPrize">
             {{ t('button.add') }}
           </button>
@@ -68,7 +71,7 @@ const resetDefaultDialogRef = ref()
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span>{{ t('dialog.tipResetPrize') }}</span>
+          <span>{{ serverMode ? '编辑后点击「保存奖项」。奖项进度根据服务端的中奖记录计算。' : t('dialog.tipResetPrize') }}</span>
         </div>
       </template>
     </PageHeader>
@@ -120,7 +123,7 @@ const resetDefaultDialogRef = ref()
             <span class="label-text">{{ t('table.isDone') }}</span>
           </div>
           <input
-            type="checkbox" :checked="item.isUsed" class="border-solid checkbox checkbox-secondary border"
+            type="checkbox" :checked="item.isUsed" :disabled="serverMode" class="border-solid checkbox checkbox-secondary border"
             @change="changePrizeStatus(item)"
           >
         </label>

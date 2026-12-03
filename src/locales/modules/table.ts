@@ -42,13 +42,17 @@ export const tableEn = {
     avatarDisplay: 'Show avatars or not',
     selectPicture: 'Select a Picture',
     backgroundImage: 'Select Background Image',
+    noBackground: 'No Background Image',
     backgroundColor: 'Background Color',
+    lotteryActionButtonColor: 'Home Action Button Color',
     timedStop: 'Timed Stop',
     playWinMusic: 'Play Win Music',
     resetAllData: 'Reset All Data',
     globalFont: 'Global Font',
     titleFont: 'Title Font',
     syncGlobalFont: 'Sync Global Font',
+    exportInterfaceConfig: 'Export Config',
+    importInterfaceConfig: 'Import Config',
 }
 
 export const tableZhCn = {
@@ -95,13 +99,17 @@ export const tableZhCn = {
     avatarDisplay: '是否显示头像',
     selectPicture: '选择一张图片',
     backgroundImage: '选择背景图片',
+    noBackground: '无背景图',
     backgroundColor: '首页背景颜色',
+    lotteryActionButtonColor: '首页底部按钮颜色',
     timedStop: '定时停止',
     playWinMusic: '播放中奖音乐',
     resetAllData: '重置数据',
     globalFont: '全局字体',
     titleFont: '标题字体',
     syncGlobalFont: '同步全局字体',
+    exportInterfaceConfig: '导出配置',
+    importInterfaceConfig: '导入配置',
 }
 
 export const table = {

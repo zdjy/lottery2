@@ -3,26 +3,55 @@ import confetti from 'canvas-confetti'
 import { Object3D, Vector3 } from 'three'
 import { filterData } from '@/utils'
 /**
+ * @description 生成一个空卡片数据，人员数量不足时用来占位（卡片位置保留，但不渲染人员信息）
+ */
+export function createEmptyCard(): IPersonConfig {
+    return {
+        id: 0,
+        uid: '',
+        uuid: '',
+        name: '',
+        department: '',
+        identity: '',
+        avatar: '',
+        isWin: false,
+        x: 0,
+        y: 0,
+        createTime: '',
+        updateTime: '',
+        prizeName: [],
+        prizeId: [],
+        prizeTime: [],
+    }
+}
+
+/**
+ * @description 计算需要渲染人员信息的卡片数量（人员数量与卡片总数取较小值）
+ * @param0 allPersonLength 人员数量
+ * @param1 rowCount 行数，默认是7行
+ * @returns 卡片数量
+ */
+export function getFilledCardCount({ allPersonLength, rowCount }: { allPersonLength: number, rowCount: number }): number {
+    return Math.min(allPersonLength, rowCount * 7)
+}
+
+/**
  * @description 初始化表格数据
  * @param0 allPersonList 所有人的列表
  * @param1 rowCount 行数，默认是7行
- * @returns 表格数据
+ * @returns 表格数据：前 n 张卡片对应真实人员，其余卡片为空占位
  */
 export function initTableData({ allPersonList, rowCount }: { allPersonList: IPersonConfig[], rowCount: number }): IPersonConfig[] {
-    let tableData: IPersonConfig[] = []
     if (allPersonList.length <= 0) {
         return []
     }
     const totalCount = rowCount * 7
-    const allPersonLength = allPersonList.length
-    if (allPersonLength < totalCount) {
-        tableData = Array.from({ length: totalCount }, () => JSON.parse(JSON.stringify(allPersonList))).flat()
-    }
-    else {
-        tableData = allPersonList.slice(0, totalCount)
-    }
-    tableData = filterData(tableData.slice(0, totalCount), rowCount)
-    return tableData
+    const filledCount = getFilledCardCount({ allPersonLength: allPersonList.length, rowCount })
+    // 人员不足以填满卡片位时，剩余的卡片用空数据占位，而不是把同一个人重复渲染到所有卡片上
+    const tableData: IPersonConfig[] = Array.from({ length: totalCount }, (_, index) => {
+        return index < filledCount ? { ...allPersonList[index] } : createEmptyCard()
+    })
+    return filterData(tableData, rowCount)
 }
 
 /**

@@ -5,8 +5,11 @@ import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toast-notification'
 import * as XLSX from 'xlsx'
+import { errorMessage, serverMode } from '@/api/lottery'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
+import { defaultPrizeList } from '@/store/data'
+import { mutateEvent, prizeVersion, refreshEvent } from '@/store/lottery'
 
 export function usePrizeConfig() {
     const toast = useToast()
@@ -21,13 +24,41 @@ export function usePrizeConfig() {
     const imgList = ref<any[]>([])
 
     const prizeList = ref(cloneDeep(localPrizeList.value))
+    const saving = ref(false)
+    const baseVersion = ref(prizeVersion.value)
+
+    async function syncPrizes(save: boolean) {
+        if (saving.value)
+            return
+        saving.value = true
+        try {
+            if (save) {
+                const prizes = prizeList.value.map(prize => ({ ...prize, id: String(prize.id), picture: { id: prize.picture.id, name: prize.picture.name } }))
+                await mutateEvent('/prizes', 'PUT', { prizes, version: baseVersion.value })
+                toast.success('奖项已保存')
+            }
+            else {
+                await refreshEvent()
+            }
+            baseVersion.value = prizeVersion.value
+            prizeList.value = cloneDeep(localPrizeList.value)
+        }
+        catch (error) {
+            toast.error(errorMessage(error))
+        }
+        finally {
+            saving.value = false
+        }
+    }
     const selectedPrize = ref<IPrizeConfig | null>()
     const pendingDeleteItem = ref<IPrizeConfig | null>(null)
 
     function selectPrize(item: IPrizeConfig) {
         selectedPrize.value = item
-        selectedPrize.value.isUsedCount = 0
-        selectedPrize.value.isUsed = false
+        if (!serverMode) {
+            selectedPrize.value.isUsedCount = 0
+            selectedPrize.value.isUsed = false
+        }
 
         if (selectedPrize.value.separateCount.countList.length > 1) {
             return
@@ -81,9 +112,11 @@ export function usePrizeConfig() {
     }
 
     function delItem(item: IPrizeConfig) {
-        prizeConfig.deletePrizeConfig(item.id)
+        if (!serverMode)
+            prizeConfig.deletePrizeConfig(item.id)
         prizeList.value = prizeList.value.filter(i => i.id !== item.id)
-        toast.success(i18n.global.t('error.deleteSuccess'))
+        if (!serverMode)
+            toast.success(i18n.global.t('error.deleteSuccess'))
     }
 
     function confirmDelItem(item: IPrizeConfig, dialogRef: { showDialog: () => void }) {
@@ -120,22 +153,29 @@ export function usePrizeConfig() {
             frequency: 1,
         }
         prizeList.value.push(defaultPrizeCOnfig)
-        toast.success(i18n.global.t('error.success'))
+        if (!serverMode)
+            toast.success(i18n.global.t('error.success'))
     }
     function resetDefault() {
+        if (serverMode) {
+            prizeList.value = cloneDeep(defaultPrizeList)
+            return
+        }
         prizeConfig.resetDefault()
         prizeList.value = cloneDeep(localPrizeList.value)
         toast.success(i18n.global.t('error.success'))
     }
     async function delAll() {
         prizeList.value = []
-        toast.success(i18n.global.t('error.success'))
+        if (!serverMode)
+            toast.success(i18n.global.t('error.success'))
     }
     onMounted(() => {
         getImageDbStore()
     })
     watch(() => prizeList.value, (val: IPrizeConfig[]) => {
-        prizeConfig.setPrizeConfig(val)
+        if (!serverMode)
+            prizeConfig.setPrizeConfig(val)
     }, { deep: true })
 
     function exportExcel() {
@@ -205,6 +245,8 @@ export function usePrizeConfig() {
     }
 
     return {
+        saving,
+        syncPrizes,
         addPrize,
         resetDefault,
         delAll,

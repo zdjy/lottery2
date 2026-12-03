@@ -24,6 +24,7 @@ const {
     themeValue,
     backgroundImageValue,
     backgroundColorValue,
+    enterLotteryButtonColorValue,
     cardColorValue,
     luckyCardColorValue,
     textColorValue,
@@ -35,8 +36,8 @@ const {
     patternList,
     clearPattern,
     resetPattern,
-    exportAllConfigData,
-    importAllConfigData,
+    exportInterfaceConfig,
+    importInterfaceConfig,
     definiteTimeValue,
     isWinMusicValue,
 } = useViewModel()
@@ -48,7 +49,7 @@ const {
     <!-- <div class="flex flex-wrap h-auto w-full gap-6"> -->
     <GridWaterfall>
       <!-- 数据操作 -->
-      <DataSetting :reset-data="resetData" :export-all-config-data="exportAllConfigData" :import-all-config-data="importAllConfigData" />
+      <DataSetting :reset-data="resetData" :export-interface-config="exportInterfaceConfig" :import-interface-config="importInterfaceConfig" />
       <!-- 文本设置（主标题、语言、文字大小） -->
       <TextSetting
         v-model:top-title-value="topTitleValue"
@@ -74,6 +75,7 @@ const {
         v-model:theme-value="themeValue"
         v-model:background-image-value="backgroundImageValue"
         v-model:background-color-value="backgroundColorValue"
+        v-model:enter-lottery-button-color-value="enterLotteryButtonColorValue"
         v-model:card-color-value="cardColorValue"
         v-model:lucky-card-color-value="luckyCardColorValue"
         v-model:text-color-value="textColorValue"

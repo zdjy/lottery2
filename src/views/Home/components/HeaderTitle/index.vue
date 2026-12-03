@@ -3,6 +3,7 @@ import type { CSSProperties } from 'vue'
 import { computed, toRefs } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { serverMode } from '@/api/lottery'
 import { rgbToHex } from '@/utils/color'
 
 interface Props {
@@ -55,7 +56,7 @@ const { t } = useI18n()
         {{ t('button.noInfoAndImport') }}
       </button>
       <button
-        v-if="tableData.length <= 0" class="cursor-pointer btn btn-outline btn-secondary btn-lg"
+        v-if="!serverMode && tableData.length <= 0" class="cursor-pointer btn btn-outline btn-secondary btn-lg"
         @click="setDefaultPersonList"
       >
         {{ t('button.useDefault') }}

@@ -1,8 +1,11 @@
 import type { IImage, IMusic } from '@/types/storeType'
 import { defineStore } from 'pinia'
+import { defaultEnterLotteryButtonColor } from '@/constant/theme'
 import i18n, { browserLanguage } from '@/locales/i18n'
-import { defaultImageList, defaultMusicList, defaultPatternList } from './data'
-// import { IPrizeConfig } from '@/types/storeType';
+import { defaultMusicList, defaultPatternList } from './data'
+
+const opaqueHexColor = /^#[\da-f]{6}$/i
+
 export const useGlobalConfig = defineStore('global', {
     state() {
         return {
@@ -15,6 +18,7 @@ export const useGlobalConfig = defineStore('global', {
                 definiteTime: null as number | null,
                 winMusic: false,
                 theme: {
+                    enterLotteryButtonColor: defaultEnterLotteryButtonColor,
                     name: 'dracula',
                     detail: { primary: '#0f5fd3' },
                     cardColor: '#ff79c6',
@@ -32,7 +36,7 @@ export const useGlobalConfig = defineStore('global', {
                     titleFontSyncGlobal: true,
                 },
                 musicList: defaultMusicList as IMusic[],
-                imageList: defaultImageList as IImage[],
+                imageList: [] as IImage[],
             },
             currentMusic: {
                 item: defaultMusicList[0] as IMusic,
@@ -115,6 +119,10 @@ export const useGlobalConfig = defineStore('global', {
         // 获取背景颜色
         getBackgroundColor(state) {
             return state.globalConfig.theme.backgroundColor
+        },
+        getEnterLotteryButtonColor(state) {
+            const color = state.globalConfig.theme.enterLotteryButtonColor
+            return typeof color === 'string' && opaqueHexColor.test(color) ? color.toLowerCase() : defaultEnterLotteryButtonColor
         },
         // 获取字体
         getFont(state) {
@@ -246,7 +254,7 @@ export const useGlobalConfig = defineStore('global', {
         },
         // 重置图片列表
         resetImageList() {
-            this.globalConfig.imageList = defaultImageList as IImage[]
+            this.globalConfig.imageList = [] as IImage[]
         },
         // 清空图片列表
         clearImageList() {
@@ -264,6 +272,11 @@ export const useGlobalConfig = defineStore('global', {
         // 设置背景图片
         setBackground(background: any) {
             this.globalConfig.theme.background = background
+        },
+        setEnterLotteryButtonColor(color: string) {
+            if (opaqueHexColor.test(color)) {
+                this.globalConfig.theme.enterLotteryButtonColor = color.toLowerCase()
+            }
         },
         // 设置背景颜色
         setBackgroundColor(backgroundColor: string) {
@@ -304,6 +317,7 @@ export const useGlobalConfig = defineStore('global', {
                 language: browserLanguage,
                 definiteTime: null,
                 theme: {
+                    enterLotteryButtonColor: defaultEnterLotteryButtonColor,
                     name: 'dracula',
                     detail: { primary: '#0f5fd3' },
                     cardColor: '#ff79c6',
@@ -321,7 +335,7 @@ export const useGlobalConfig = defineStore('global', {
                     titleFontSyncGlobal: true,
                 },
                 musicList: defaultMusicList as IMusic[],
-                imageList: defaultImageList as IImage[],
+                imageList: [] as IImage[],
             }
             this.currentMusic = {
                 item: defaultMusicList[0],

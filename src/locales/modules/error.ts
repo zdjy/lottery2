@@ -7,6 +7,7 @@ export const errorEn = {
     uploadFail: 'Upload Failed',
     notImage: 'Not Image',
     personIsAllDone: 'All Person Is Done',
+    selectPrizeFirst: 'Choose a prize in the left drawer before starting the draw.',
     personNotEnough: 'Person Is Not Enough',
     startDraw: 'Now Draw {count} {leftover} people',
     completeInformation: 'Please provide complete information',
@@ -23,6 +24,9 @@ export const errorEn = {
     deleteFail: '删除失败',
     success: 'Success',
     fail: 'Failed',
+    invalidConfigFile: 'The file is not a valid interface settings config file',
+    unsupportedConfigVersion: 'The config file version is newer than this app supports',
+    configBackgroundMissing: 'The background image in the config file does not exist in the local image library, the background image was skipped',
 }
 
 export const errorZhCn = {
@@ -34,6 +38,7 @@ export const errorZhCn = {
     uploadFail: '上传失败',
     notImage: '不是图片',
     personIsAllDone: '抽奖抽完了',
+    selectPrizeFirst: '请先在左侧抽屉选择要抽取的奖项。',
     personNotEnough: '抽奖人数不足',
     startDraw: '现在抽取{count}{leftover}人',
     completeInformation: '请填写完整信息',
@@ -50,6 +55,9 @@ export const errorZhCn = {
     deleteFail: '删除失败',
     success: '成功',
     fail: '失败',
+    invalidConfigFile: '配置文件格式不正确，请选择由本应用导出的界面设置配置文件',
+    unsupportedConfigVersion: '配置文件版本高于当前应用支持的版本，无法导入',
+    configBackgroundMissing: '配置文件中选择的背景图片在本机图片库中不存在，已忽略背景图片设置',
 }
 
 export const error = {

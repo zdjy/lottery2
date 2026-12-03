@@ -7,7 +7,7 @@ import CustomDialog from '@/components/Dialog/index.vue'
 import FileUpload from '@/components/FileUpload/index.vue'
 
 interface Props {
-    importAllConfigData: (data: any) => void
+    importInterfaceConfig: (data: unknown) => boolean
 }
 
 const props = defineProps<Props>()
@@ -42,7 +42,7 @@ function submitUpload() {
     if (jsonFileData.value) {
     // 把文件转化为json数据
         const jsonData = jsonFileData.value.data
-        props.importAllConfigData(jsonData)
+        props.importInterfaceConfig(jsonData)
     }
 }
 watch(visible, (newVal) => {

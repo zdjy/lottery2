@@ -19,7 +19,8 @@ async function getImageStoreItem(item: IImage): Promise<string> {
     if (item.url === 'Storage') {
         const key = item.id
         const imageData = await imageDbStore.getItem<IFileData>(key)
-        image = URL.createObjectURL(imageData?.data as Blob)
+        if (imageData?.data instanceof Blob)
+            image = URL.createObjectURL(imageData.data)
     }
     else {
         image = item.url as string

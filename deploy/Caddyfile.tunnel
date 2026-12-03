@@ -1,0 +1,14 @@
+# Cloudflare Tunnel 专用：只有容器内部 HTTP，TLS 由 Cloudflare 边缘终结。
+# 浏览器请求经过 cloudflared -> caddy -> app，Caddy 在这里把 CF-Connecting-IP 转成 X-Real-IP。
+:80 {
+	encode zstd gzip
+
+	reverse_proxy app:8090 {
+		header_up X-Real-IP {http.request.header.Cf-Connecting-Ip}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

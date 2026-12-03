@@ -1,13 +1,23 @@
+import type { InterfaceConfigData } from './interfaceConfig'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useToast } from 'vue-toast-notification'
 import { z as zod } from 'zod'
+import { serverMode } from '@/api/lottery'
 import i18n, { languageList } from '@/locales/i18n'
 import useStore from '@/store'
 import { themeChange } from '@/utils'
+import { downloadJsonFile } from '@/utils/file'
 import { clearAllDbStore } from '@/utils/localforage'
+import {
+    createInterfaceConfigFile,
+    InterfaceConfigError,
+    parseInterfaceConfigFile,
+} from './interfaceConfig'
 
 export function useViewModel() {
     type ValidatePayload = zod.infer<typeof schema>
+    const toast = useToast()
     const globalConfig = useStore().globalConfig
     const personConfig = useStore().personConfig
     const prizeConfig = useStore().prizeConfig
@@ -52,6 +62,10 @@ export function useViewModel() {
     const patternColorValue = ref(structuredClone(patternColor.value))
     const backgroundImageValue = ref(backgroundImage.value)
     const backgroundColorValue = ref(structuredClone(backgroundColor.value))
+    const enterLotteryButtonColorValue = computed({
+        get: () => globalConfig.getEnterLotteryButtonColor,
+        set: color => globalConfig.setEnterLotteryButtonColor(color),
+    })
     const currentFontValue = ref(structuredClone(currentFont.value))
     const currentTitleFontValue = ref(structuredClone(currentTitleFont.value))
     const titleFontSyncGlobalValue = ref(structuredClone(titleFontSyncGlobal.value))
@@ -82,6 +96,10 @@ export function useViewModel() {
     }
 
     function resetPersonLayout() {
+        if (serverMode) {
+            isRowCountChange.value = 0
+            return
+        }
         isRowCountChange.value = 2
         setTimeout(() => {
             const alreadyLen = alreadyPersonList.value.length
@@ -109,31 +127,102 @@ export function useViewModel() {
 
     function resetData() {
         globalConfig.reset()
-        personConfig.reset()
-        prizeConfig.resetDefault()
+        if (!serverMode) {
+            personConfig.reset()
+            prizeConfig.resetDefault()
+        }
         //   删除所有indexDb
         clearAllDbStore()
         // 刷新页面
         window.location.reload()
     }
 
-    function exportAllConfigData() {
-        // const globalConfigData = globalConfig.getGlobalConfig()
-        // console.log(globalConfigData.value)
-        // const globalConfigData = globalConfig.getGlobalConfig()
-        const dataStr = JSON.stringify(globalConfigData.value, null, 2)
-        const dataUri = `data:application/json;charset=utf-8,${encodeURIComponent(dataStr)}`
-
-        const exportFileDefaultName = 'global-config.json'
-
-        const linkElement = document.createElement('a')
-        linkElement.setAttribute('href', dataUri)
-        linkElement.setAttribute('download', exportFileDefaultName)
-        linkElement.click()
+    /** 当前界面设置（用于导入时逐项合并，以及导出时规整数据） */
+    function currentInterfaceConfig(): InterfaceConfigData {
+        return createInterfaceConfigFile(globalConfigData.value, imageList.value).data
     }
-    function importAllConfigData(data: any) {
-        globalConfig.setGlobalConfig(data)
-        window.location.reload()
+
+    /** 把界面设置写回页面上的表单，watcher 会同步到 store 并立即生效 */
+    function applyInterfaceConfig(data: InterfaceConfigData) {
+        themeValue.value = data.theme.name
+        backgroundImageValue.value = { ...data.theme.background }
+        backgroundColorValue.value = data.theme.backgroundColor
+        enterLotteryButtonColorValue.value = data.theme.enterLotteryButtonColor
+        cardColorValue.value = data.theme.cardColor
+        luckyCardColorValue.value = data.theme.luckyCardColor
+        textColorValue.value = data.theme.textColor
+        patternColorValue.value = data.theme.patternColor
+        globalConfig.setPatternList(data.theme.patternList)
+        topTitleValue.value = data.topTitle
+        languageValue.value = data.language
+        textSizeValue.value = data.theme.textSize
+        currentFontValue.value = data.theme.font
+        currentTitleFontValue.value = data.theme.titleFont
+        titleFontSyncGlobalValue.value = data.theme.titleFontSyncGlobal
+        formData.value.rowCount = data.rowCount
+        cardSizeValue.value = { width: data.theme.cardWidth, height: data.theme.cardHeight }
+        isShowPrizeListValue.value = data.isSHowPrizeList
+        isShowAvatarValue.value = data.isShowAvatar
+        definiteTimeValue.value = data.definiteTime
+        isWinMusicValue.value = data.winMusic
+    }
+
+    /** 导出界面设置配置文件（不含音乐、图片素材） */
+    function exportInterfaceConfig() {
+        try {
+            const file = createInterfaceConfigFile(globalConfigData.value, imageList.value)
+            downloadJsonFile(file, i18n.global.t('button.interfaceConfigFileName'))
+            toast.open({
+                message: i18n.global.t('error.exportSuccess'),
+                type: 'success',
+                position: 'top-right',
+            })
+        }
+        catch (error) {
+            console.error(error)
+            toast.open({
+                message: i18n.global.t('error.exportFail'),
+                type: 'error',
+                position: 'top-right',
+            })
+        }
+    }
+
+    /** 导入界面设置配置文件，只覆盖界面设置项，音乐与图片列表保持不变 */
+    function importInterfaceConfig(raw: unknown) {
+        try {
+            const { data, warnings } = parseInterfaceConfigFile(
+                raw,
+                currentInterfaceConfig(),
+                imageList.value,
+            )
+            applyInterfaceConfig(data)
+            toast.open({
+                message: i18n.global.t('error.importSuccess'),
+                type: 'success',
+                position: 'top-right',
+            })
+            for (const key of warnings) {
+                toast.open({
+                    message: i18n.global.t(key),
+                    type: 'warning',
+                    position: 'top-right',
+                })
+            }
+
+            return true
+        }
+        catch (error) {
+            console.error(error)
+            const key = error instanceof InterfaceConfigError ? `error.${error.message}` : 'error.importFail'
+            toast.open({
+                message: i18n.global.t(key),
+                type: 'error',
+                position: 'top-right',
+            })
+
+            return false
+        }
     }
 
     watch(() => formData.value.rowCount, () => {
@@ -228,6 +317,7 @@ export function useViewModel() {
         themeValue,
         backgroundImageValue,
         backgroundColorValue,
+        enterLotteryButtonColorValue,
         cardColorValue,
         luckyCardColorValue,
         textColorValue,
@@ -239,8 +329,8 @@ export function useViewModel() {
         patternList,
         clearPattern,
         resetPattern,
-        exportAllConfigData,
-        importAllConfigData,
+        exportInterfaceConfig,
+        importInterfaceConfig,
         definiteTimeValue,
         isWinMusicValue,
     }

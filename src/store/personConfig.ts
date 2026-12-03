@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { defineStore } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
 import { computed, ref, toRaw } from 'vue'
+import { serverMode } from '@/api/lottery'
 import { IndexDb } from '@/utils/dexie'
 import { defaultPersonList } from './data'
 import { usePrizeConfig } from './prizeConfig'
@@ -16,12 +17,14 @@ export const usePersonConfig = defineStore('person', () => {
         allPersonList: [] as IPersonConfig[],
         alreadyPersonList: [] as IPersonConfig[],
     })
-    personDb.getDataSortedByDateTime('allPersonList', 'createTime').then((data) => {
-        personConfig.value.allPersonList = data
-    })
-    personDb.getAllData('alreadyPersonList').then((data) => {
-        personConfig.value.alreadyPersonList = data
-    })
+    if (!serverMode) {
+        personDb.getDataSortedByDateTime('allPersonList', 'createTime').then((data) => {
+            personConfig.value.allPersonList = data
+        })
+        personDb.getAllData('alreadyPersonList').then((data) => {
+            personConfig.value.alreadyPersonList = data
+        })
+    }
 
     // NOTE: getter
     // 获取全部配置
@@ -66,6 +69,18 @@ export const usePersonConfig = defineStore('person', () => {
             personConfig.value.allPersonList.push(item)
         })
         personDb.setAllData('allPersonList', personList)
+    }
+    // 检查人员是否已存在（按姓名+部门去重）
+    function isPersonExists(name: string, department: string): boolean {
+        return personConfig.value.allPersonList.some(
+            (item: IPersonConfig) => item.name === name && item.department === department,
+        )
+    }
+    // 检查报名编号是否已存在（扫码报名去重）
+    function isJoinCodeExists(joinCode: string): boolean {
+        return personConfig.value.allPersonList.some(
+            (item: IPersonConfig) => item.joinCode === joinCode,
+        )
     }
     // 添加数据
     function addOnePerson(person: IPersonConfig[]) {
@@ -197,6 +212,8 @@ export const usePersonConfig = defineStore('person', () => {
         getNotPersonList,
         addNotPersonList,
         addOnePerson,
+        isPersonExists,
+        isJoinCodeExists,
         addAlreadyPersonList,
         moveAlreadyToNot,
         deletePerson,

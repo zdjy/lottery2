@@ -1,0 +1,48 @@
+name: log-lottery
+
+# 不用域名、直接 IP + HTTP 访问（最省事的兜底方案）。
+# 访问地址：http://服务器公网IP:8443/log-lottery
+# 注意：HTTP 是明文，管理员密码和会话不加密，只建议临时内部活动使用。
+# 用法：docker compose -f docker-compose.ip.yml up -d --build
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: log-lottery:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # 不能是 production：production 会强制要求 LOTTERY_PUBLIC_ORIGIN
+      NODE_ENV: development
+      LOTTERY_HOST: 0.0.0.0
+      LOTTERY_PORT: "8090"
+      LOTTERY_DB_PATH: /app/data/lottery.sqlite
+      # 不用域名时留空：后端退回按 Host 头校验来源，并使用非 Secure Cookie
+      LOTTERY_PUBLIC_ORIGIN: ""
+      # 直连，没有反向代理，不要信任 X-Real-IP
+      LOTTERY_TRUST_PROXY: "false"
+    ports:
+      - "${LOTTERY_HTTP_PORT:-8443}:8090"
+    volumes:
+      - lottery-data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8090/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lottery-data:
