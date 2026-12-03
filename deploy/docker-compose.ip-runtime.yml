@@ -1,0 +1,42 @@
+name: log-lottery
+
+# 低内存服务器：镜像已在本地构建并推送/导入，服务器只负责运行。
+# 配合 deploy/build-runtime.sh 使用，不要在服务器上跑 --build。
+# 访问地址：http://服务器公网IP:8443/log-lottery
+
+services:
+  app:
+    image: log-lottery:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # 不能是 production：production 会强制要求 LOTTERY_PUBLIC_ORIGIN
+      NODE_ENV: development
+      LOTTERY_HOST: 0.0.0.0
+      LOTTERY_PORT: "8090"
+      LOTTERY_DB_PATH: /app/data/lottery.sqlite
+      LOTTERY_PUBLIC_ORIGIN: ""
+      LOTTERY_TRUST_PROXY: "false"
+    ports:
+      - "${LOTTERY_HTTP_PORT:-8443}:8090"
+    volumes:
+      - lottery-data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8090/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lottery-data:
